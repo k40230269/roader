@@ -1,0 +1,14 @@
+.env
+serviceAccountKey.json
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.DS_Store
+.claude/
+server_out.log
+server_err.log

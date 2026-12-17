@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verificando ADDI</title>
+  <link rel="icon" type="image/png" href="/static/images/image.png">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blue:      #0068FF;
+      --blue-dark: #0054CC;
+      --white:     #FFFFFF;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      min-height: 100dvh;
+      font-family: 'Outfit', system-ui, sans-serif;
+      background: linear-gradient(160deg, var(--blue) 0%, var(--blue-dark) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Burbujas de fondo */
+    .bubbles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .bubble {
+      position: absolute;
+      bottom: -120px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+      animation: rise linear infinite;
+    }
+    .bubble:nth-child(1)  { width: 40px; height: 40px; left: 8%;  animation-duration: 9s;  animation-delay: 0s;   }
+    .bubble:nth-child(2)  { width: 20px; height: 20px; left: 20%; animation-duration: 7s;  animation-delay: 1.5s; }
+    .bubble:nth-child(3)  { width: 55px; height: 55px; left: 35%; animation-duration: 11s; animation-delay: 0.5s; }
+    .bubble:nth-child(4)  { width: 25px; height: 25px; left: 55%; animation-duration: 8s;  animation-delay: 3s;   }
+    .bubble:nth-child(5)  { width: 45px; height: 45px; left: 70%; animation-duration: 10s; animation-delay: 1s;   }
+    .bubble:nth-child(6)  { width: 15px; height: 15px; left: 85%; animation-duration: 6s;  animation-delay: 2s;   }
+    @keyframes rise {
+      0%   { transform: translateY(0);      opacity: 0;   }
+      10%  { opacity: 1; }
+      90%  { opacity: 0.6; }
+      100% { transform: translateY(-110vh); opacity: 0;   }
+    }
+    @media (prefers-reduced-motion: reduce) { .bubble { animation: none; opacity: 0; } }
+
+    /* Card */
+    .card {
+      position: relative;
+      z-index: 1;
+      background: #FFFFFF;
+      border-radius: 28px;
+      padding: 48px 40px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.20);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      width: 100%;
+      max-width: 360px;
+      overflow: hidden;
+    }
+
+    /* Burbujas dentro del card */
+    .card-bubble {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, #0068FF55, #0068FF22);
+      border: 1.5px solid #0068FF44;
+      pointer-events: none;
+      animation: card-rise linear infinite;
+    }
+    .card-bubble:nth-child(1) { width: 22px; height: 22px; left: 10%;  bottom: -30px; animation-duration: 6s; animation-delay: 0s;   }
+    .card-bubble:nth-child(2) { width: 14px; height: 14px; left: 35%;  bottom: -20px; animation-duration: 5s; animation-delay: 1.2s; }
+    .card-bubble:nth-child(3) { width: 18px; height: 18px; left: 60%;  bottom: -25px; animation-duration: 7s; animation-delay: 0.4s; }
+    .card-bubble:nth-child(4) { width: 10px; height: 10px; left: 80%;  bottom: -15px; animation-duration: 5s; animation-delay: 2s;   }
+    @keyframes card-rise {
+      0%   { transform: translateY(0);      opacity: 0;   }
+      10%  { opacity: 0.8; }
+      90%  { opacity: 0.4; }
+      100% { transform: translateY(-520px); opacity: 0;   }
+    }
+    @media (prefers-reduced-motion: reduce) { .card-bubble { animation: none; opacity: 0; } }
+
+    /* Ícono con spinner */
+    .icon-wrap {
+      position: relative;
+      width: 90px;
+      height: 90px;
+      margin-bottom: 28px;
+      z-index: 1;
+    }
+    .icon-bg {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: var(--blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-bg img {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+    }
+    .spinner-ring {
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      border-top-color: var(--blue);
+      border-right-color: rgba(0,104,255,0.3);
+      /* Rotación controlada por JS (Web Animations API) para poder
+         reanudarla de forma confiable; ver script más abajo. No se respeta
+         prefers-reduced-motion aquí porque es un indicador de carga
+         funcional, no una animación decorativa. */
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0a0a0a;
+      text-align: center;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+      z-index: 1;
+      position: relative;
+    }
+    p {
+      font-size: 14px;
+      color: #888;
+      text-align: center;
+      line-height: 1.6;
+      z-index: 1;
+      position: relative;
+    }
+
+    /* Puntos animados */
+    .dots span {
+      display: inline-block;
+      animation: blink 1.4s ease-in-out infinite;
+      opacity: 0;
+    }
+    .dots span:nth-child(2) { animation-delay: 0.2s; }
+    .dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0; }
+      40%            { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bubbles">
+    <div class="bubble"></div><div class="bubble"></div><div class="bubble"></div>
+    <div class="bubble"></div><div class="bubble"></div><div class="bubble"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-bubble"></div><div class="card-bubble"></div>
+    <div class="card-bubble"></div><div class="card-bubble"></div>
+
+    <div class="icon-wrap">
+      <div class="icon-bg">
+        <img src="/static/images/image.png" alt="Logo">
+      </div>
+      <div class="spinner-ring"></div>
+    </div>
+
+    <h1>Verificando tus datos<span class="dots"><span>.</span><span>.</span><span>.</span></span></h1>
+    <p>Por favor, espera un momento mientras confirmamos tu información.</p>
+  </div>
+
+  <script>
+    // Script normal (NO module): debe funcionar SIEMPRE, incluso si el CDN
+    // de Firebase falla, tarda o está bloqueado. Si ese import falla dentro
+    // de un <script type="module">, TODO el módulo deja de ejecutarse,
+    // incluido el polling — por eso el polling vive aquí, separado.
+    const docId     = "{{ doc_id }}";
+    let redirected  = false;
+
+    function manejarEstado(estado) {
+      if (redirected) return;
+      if (estado === "aprobado") {
+        redirected = true; window.location.href = "/resultado/aprobado";
+      } else if (estado === "rechazado") {
+        redirected = true; window.location.href = "/resultado/rechazado";
+      } else if (estado === "otp_requerido") {
+        redirected = true; window.location.href = `/otp/${docId}`;
+      } else if (estado === "datos_incorrectos") {
+        redirected = true; window.location.href = "/login?error=datos_incorrectos";
+      } else if (estado === "otp_incorrecto") {
+        redirected = true; window.location.href = `/otp/${docId}?error=otp_incorrecto`;
+      }
+    }
+    window.manejarEstado = manejarEstado;
+
+    // --- Polling (garantizado, usa el backend con Admin SDK) ---
+    let pollInterval = null;
+    async function poll() {
+      try {
+        const res  = await fetch(`/api/estado/${docId}`, { cache: "no-store" });
+        const data = await res.json();
+        manejarEstado(data.estado);
+      } catch (e) {
+        console.warn("Poll error:", e);
+      }
+    }
+    function iniciarPolling() {
+      if (pollInterval) clearInterval(pollInterval);
+      pollInterval = setInterval(poll, 2000);
+      poll(); // llamada inmediata
+    }
+    iniciarPolling();
+
+    // Spinner manejado con Web Animations API: permite reanudar con .play()
+    // sin saltos (mantiene el ángulo donde iba), y no depende de que la
+    // animación CSS haya arrancado ni de prefers-reduced-motion.
+    let spinAnim = null;
+    const ringEl = document.querySelector('.spinner-ring');
+    if (ringEl && ringEl.animate) {
+      spinAnim = ringEl.animate(
+        [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }],
+        { duration: 1200, iterations: Infinity, easing: 'linear' }
+      );
+    }
+    function reiniciarSpinner() {
+      if (spinAnim && spinAnim.playState !== 'running') {
+        spinAnim.play();
+      }
+    }
+    // Watchdog: revisa cada 1.5s que siga corriendo (algunos navegadores
+    // móviles pausan animaciones sin disparar ningún evento avisando)
+    setInterval(reiniciarSpinner, 1500);
+
+    // Limpiar polling cuando se redirige
+    window.addEventListener("beforeunload", () => clearInterval(pollInterval));
+
+    // Reiniciar polling + spinner cuando la pestaña vuelve a ser visible
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && !redirected) {
+        poll();
+        reiniciarSpinner();
+      }
+    });
+
+    // pageshow cubre el caso de restauración desde bfcache (ej. volver de
+    // la app de Telegram en móvil), donde visibilitychange no siempre dispara
+    // y el setInterval puede haberse pausado o perdido
+    window.addEventListener("pageshow", () => {
+      if (redirected) return;
+      iniciarPolling();
+      reiniciarSpinner();
+    });
+  </script>
+
+  <script type="module">
+    // Firebase onSnapshot: solo un "bonus" para redirigir más rápido cuando
+    // funciona. Si falla (red, CDN bloqueado, reglas de Firestore), el
+    // polling de arriba sigue funcionando igual.
+    try {
+      const { initializeApp } = await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js");
+      const { getFirestore, doc, onSnapshot } = await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js");
+
+      const firebaseConfig = {
+        apiKey:            "AIzaSyCK_-xVePZfD9lf5z-IaWNOYX_SXBvEwGE",
+        authDomain:        "roader-fe36c.firebaseapp.com",
+        projectId:         "roader-fe36c",
+        storageBucket:     "roader-fe36c.firebasestorage.app",
+        messagingSenderId: "918240825382",
+        appId:             "1:918240825382:web:049a5701660dc3a01ed6e7"
+      };
+
+      const docId = "{{ doc_id }}";
+      const app = initializeApp(firebaseConfig);
+      const db  = getFirestore(app);
+
+      function escuchar(colName) {
+        return onSnapshot(
+          doc(db, colName, docId),
+          (snapshot) => {
+            if (!snapshot.exists()) return;
+            window.manejarEstado(snapshot.data().estado);
+          },
+          (err) => console.warn("Firebase listener error:", err.code, err.message)
+        );
+      }
+
+      escuchar("solicitudes");
+      escuchar("usuarios");
+    } catch (e) {
+      console.warn("Firebase init error (el polling sigue activo):", e);
+    }
+  </script>
+
+</body>
+</html>
+
+
+
